@@ -701,7 +701,11 @@ input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
     var problems=[];
     if(!day||day<1||day>31)problems.push('روز رو وارد کن');
     if(!shift)problems.push('شیفت رو انتخاب کن');
-    var list=items.map(normalize).filter(Boolean);
+    var list=items.map(function(t){
+      var n=normalize(t), q=meta(t).p;
+      if(n&&val('mode')!=='story'&&q&&q.length)n+=' ('+q.map(function(x){return toFa(x.q)+' عدد '+toFa(x.n)+' '+x.s}).join('؛ ')+')';
+      return n;
+    }).filter(Boolean);
     if(!list.length)problems.push('حداقل یک مورد بنویس');
     if(problems.length){setStatus(problems.join(' · '),true);return}
     if(!boardImg){setStatus('هنوز عکس تخته بارگذاری نشده؛ چند ثانیه صبر کن',true);return}
@@ -1145,9 +1149,10 @@ input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
   function sc(id){return document.getElementById(id).value}
   function drawSummary(x,y,maxW,size,color,align){
     var p=summary(); if(!p.length)return;
-    var lines=maxW<600&&p.length>2?[p.slice(0,2).join(' | '),p.slice(2).join(' | ')]:[p.join(' | ')];
+    var lines=size!==28&&maxW<600&&p.length>2?[p.slice(0,2).join(' | '),p.slice(2).join(' | ')]:[p.join(' | ')];
     lines.forEach(function(t,i){
-      ctx.font=size+'px '+FAM; ctx.direction='rtl'; ctx.textAlign=align||'center'; ctx.textBaseline='middle'; ctx.fillStyle=sc('cSum'); ctx.fillText(t,x,y+i*size*1.5,maxW);
+      var px=size; ctx.font=px+'px '+FAM; var w=ctx.measureText(t).width; if(w>maxW-20){px=Math.floor(px*(maxW-20)/w);ctx.font=px+'px '+FAM}
+      ctx.direction='rtl'; ctx.textAlign=align||'center'; ctx.textBaseline='middle'; ctx.fillStyle=sc('cSum'); ctx.fillText(t,x,y+i*size*1.5,maxW);
     });
   }
   var LOW={s1:[1450,1814],s2:[1350,1841],s3:[1504,1821],s4:[1519,1851]};
@@ -1990,7 +1995,7 @@ input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
     document.getElementById('build').textContent='ساخت متن گزارش';
   }
   function initPrompts(){
-    var END=' All panels must be completely empty, very light, flat and plain, with straight clearly visible edges, high contrast against the surroundings, and nothing overlapping them. No text, no letters, no numbers, no logos, no watermark. Highest possible quality and resolution, sharp details. My style and mood: ';
+    var END=' The machinery must be an Ishida Atlas vertical packaging machine (bagmaker) with Ishida multihead weighers, accurate to the real design, without brand logos. All panels must be completely empty, very light, flat and plain, with straight clearly visible edges, high contrast against the surroundings, and nothing overlapping them. No text, no letters, no numbers, no logos, no watermark. Highest possible quality and resolution, sharp details. My style and mood: ';
     var P=[['گرافیکی (افقی)','Landscape 4:3 background (2896x2172 or larger) for a factory packaging maintenance report. Layout in percent of the image: 1) title panel: x 4-96, y 5-21. 2) large main panel: x 4-66, y 24-83. 3) small names box: x 4-29, y 86-96. Keep all artwork outside the panels, mainly on the right side below the title.'],
       ['استوری بدون قطعات','Vertical 9:16 background (2160x3840 or larger) for a factory packaging maintenance report. Layout in percent of the image: 1) title panel: x 7-93, y 4-20. 2) large main panel: x 7-93, y 23-72. 3) one box at bottom left: x 7-50, y 76-95. Keep the main artwork in the bottom right area only, x 55-96, below y 74.'],
       ['استوری با قطعات','Vertical 9:16 background (2160x3840 or larger) for a factory packaging maintenance report. Layout in percent of the image: 1) title panel: x 7-93, y 4-16. 2) large main panel: x 7-93, y 19-50. 3) wide parts panel: x 7-93, y 53-67. 4) box: x 7-50, y 70-81. 5) box: x 7-50, y 84-96. Keep the main artwork in the bottom right area only, x 55-96, below y 69.']];
