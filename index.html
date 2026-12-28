@@ -1663,6 +1663,7 @@ input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
     var B='(^|[^'+L+'\u200c])', E='(?!['+L+'\u200c])';
     var W={'اسلاح':'اصلاح','تتظیم':'تنظیم','تنطیم':'تنظیم','هنک':'هنگ','کرانجی':'کرانچی','وستگاه':'دستگاه','اپراتو':'اپراتور','بریدکی':'بریدگی','بعلت':'به علت','بدلیل':'به دلیل','راه اندازی':'راه\u200cاندازی','سلفون کش':'سلفون\u200cکش','هاپ':'هاب','حهت':'جهت','جحت':'جهت','جهن':'جهت','جته':'جهت','تیعه':'تیغه','چدخ':'چرخ','فیور':'فیوز','شکستگن':'شکستگی','بسته\u200cخا':'بسته\u200cها','درامدن':'درآمدن','کا بر روی':'کار بر روی','هاپ سوییچ':'هاب سوئیچ','هاب سوییچ':'هاب سوئیچ','پاپ کورن':'پاپ\u200cکورن','چرخ دنده':'چرخ\u200cدنده','حدودا':'حدوداً'};
     Object.keys(W).forEach(function(k){t=t.replace(new RegExp(B+k+E,'g'),'$1'+W[k])});
+    if(FIXES)Object.keys(FIXES).forEach(function(k){t=t.replace(new RegExp(B+k+E,'g'),function(m,a){return a+FIXES[k]})});
     t=t.replace(new RegExp(B+'(ن?می) +(?=['+L+'])','g'),'$1$2\u200c');
     t=t.replace(new RegExp('(['+L+']) +(ها|های|هایی)'+E,'g'),'$1\u200c$2');
     t=t.replace(/و\u200c(ها|های)/g,'و$1').replace(/\b(RF|PH|WH) +ها/g,'$1\u200cها').replace(/;/g,'؛').replace(/\( +/g,'(').replace(/ +\)/g,')').replace(/([^ (])\(/g,'$1 (');
@@ -1932,6 +1933,57 @@ input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
     });
     fill();
   }
+  var FIXES={}, CAND=[];
+  try{FIXES=JSON.parse(localStorage.getItem('boardFixes'))||{}; CAND=JSON.parse(localStorage.getItem('boardCand'))||[]}catch(e){}
+  var WRE=/[\u0621-\u064A\u067E\u0686\u0698\u06A9\u06AF\u06CC\u200c]+/g;
+  function initBank(){
+    var box=document.createElement('details'); box.className='grp'; box.style.margin='10px 0 0';
+    box.innerHTML='<summary></summary><div></div><button type="button" class="link">خروجی بانک کلمات (words.json)</button><label style="margin-top:8px">ورود فایل کلمات همکارها<input type="file" accept=".json,application/json" multiple></label>';
+    var sm=box.querySelector('summary'), list=box.querySelector('div');
+    document.getElementById('items').parentNode.appendChild(box);
+    function keep(){try{localStorage.setItem('boardWords',JSON.stringify(MINE));localStorage.setItem('boardFixes',JSON.stringify(FIXES));localStorage.setItem('boardCand',JSON.stringify(CAND))}catch(e){setStatus('بانک کلمات ذخیره نشد.',true)}}
+    function clean(w){return String(w||'').trim().slice(0,40)}
+    function merge(d){
+      if(!d)return;
+      (Array.isArray(d.ok)?d.ok:[]).forEach(function(w){w=clean(w); if(w&&MINE.indexOf(w)<0)MINE.push(w)});
+      Object.keys(d.fix||{}).forEach(function(k){var a=clean(k), b=clean(d.fix[k]); if(a&&b&&a!==b&&/^[\u0621-\u06CC\u200c ]+$/.test(a)&&!(a in FIXES))FIXES[a]=b});
+    }
+    function draw(){
+      CAND=CAND.filter(function(w){return !known(w)&&!(w in FIXES)});
+      sm.textContent='📚 کلمه‌های جدید ('+toFa(CAND.length)+')'; list.innerHTML='';
+      CAND.slice(0,30).forEach(function(w){
+        var row=document.createElement('div'); row.className='wr';
+        var name=document.createElement('b'); name.textContent=w; name.style.flex='1';
+        var inp=document.createElement('input'); inp.type='text'; inp.placeholder='شکل درست'; var g=suggest(w)[0]; if(g)inp.value=g.to; inp.hidden=true;
+        function btn(t,label,fn){var b=document.createElement('button');b.type='button';b.className='x';b.textContent=t;b.setAttribute('aria-label',label);b.addEventListener('click',fn);row.appendChild(b)}
+        function done(){CAND.splice(CAND.indexOf(w),1);keep();draw()}
+        row.appendChild(name); row.appendChild(inp);
+        btn('✓','درسته',function(){MINE.push(w);done()});
+        btn('×','غلطه',function(){
+          if(inp.hidden){inp.hidden=false;inp.focus();return}
+          var v=clean(inp.value); if(v&&v!==w){FIXES[w]=v;done()}
+        });
+        list.appendChild(row);
+      });
+    }
+    function collect(){
+      items.forEach(function(t){(vis(t).match(WRE)||[]).forEach(function(w){if(w.length>2&&!known(w)&&!(w in FIXES)&&CAND.indexOf(w)<0)CAND.push(w)})});
+      CAND=CAND.slice(-60); keep(); draw();
+    }
+    document.getElementById('make').addEventListener('click',collect);
+    box.addEventListener('toggle',function(){if(box.open)collect()});
+    box.querySelector('button.link').addEventListener('click',function(){
+      var f=new File([JSON.stringify({ok:MINE,fix:FIXES},null,1)],'words.json',{type:'application/json'});
+      if(dl){dl.save({filename:'words.json',data:f});return}
+      var a=document.createElement('a');a.href=URL.createObjectURL(f);a.download='words.json';document.body.appendChild(a);a.click();a.remove();
+    });
+    box.querySelector('input[type=file]').addEventListener('change',function(){
+      [].forEach.call(this.files,function(f){var rd=new FileReader(); rd.onload=function(){try{merge(JSON.parse(rd.result));keep();draw();setStatus('کلمه‌ها اضافه شدن ✓',false)}catch(e){setStatus('این فایل کلمات نیست.',true)}}; rd.readAsText(f)});
+      this.value='';
+    });
+    draw();
+    if(location.protocol.indexOf('http')===0)fetch('words.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(d){merge(d);keep();draw()}).catch(function(){});
+  }
   function initFold(){
     [].forEach.call(document.querySelectorAll('.wrap>.card'),function(c){
       var h=c.querySelector('h2'); if(!h)return;
@@ -1997,7 +2049,7 @@ input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
 
   }
 
-  buildFontOptions(); load(); render(); setupDownloads(); restoreFont(); bindExtra(); initDate(); bindTune(); syncTune(); bindSteps(); initNames(); initPad(); initShift(); initFold(); initUI(); initThemes(); initFix(); initFormal(); initViewer(); initBg(); initPick(); initPaper(); initSafety(); initStatus(); initQuick(); initStory(); initPalette(); initStoryBg(); initBrand(); initTabs(); initGTune(); showFontNote(selKey());
+  buildFontOptions(); load(); render(); setupDownloads(); restoreFont(); bindExtra(); initDate(); bindTune(); syncTune(); bindSteps(); initNames(); initPad(); initShift(); initFold(); initUI(); initThemes(); initFix(); initFormal(); initViewer(); initBg(); initPick(); initPaper(); initSafety(); initStatus(); initQuick(); initStory(); initPalette(); initStoryBg(); initBank(); initBrand(); initTabs(); initGTune(); showFontNote(selKey());
   setStatus('در حال آماده‌سازی عکس و فونت…',false);
   Promise.all([loadBoard(),selKey()==='custom'?Promise.resolve():loadFont(selKey())]).then(function(){setStatus('آماده‌ست.',false)},function(){setStatus('بارگذاری عکس یا فونت ناموفق بود؛ صفحه رو دوباره باز کن',true)});
 })();
