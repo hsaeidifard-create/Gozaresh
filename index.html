@@ -1984,6 +1984,24 @@ input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
     draw();
     if(location.protocol.indexOf('http')===0)fetch('words.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(d){merge(d);keep();draw()}).catch(function(){});
   }
+  function initPrompts(){
+    var END=' All panels must be completely empty, very light, flat and plain, with straight clearly visible edges, high contrast against the surroundings, and nothing overlapping them. No text, no letters, no numbers, no logos, no watermark. Highest possible quality and resolution, sharp details. My style and mood: ';
+    var P=[['گرافیکی (افقی)','Landscape 4:3 background (2896x2172 or larger) for a factory packaging maintenance report. Layout in percent of the image: 1) title panel: x 4-96, y 5-21. 2) large main panel: x 4-66, y 24-83. 3) small names box: x 4-29, y 86-96. Keep all artwork outside the panels, mainly on the right side below the title.'],
+      ['استوری بدون قطعات','Vertical 9:16 background (2160x3840 or larger) for a factory packaging maintenance report. Layout in percent of the image: 1) title panel: x 7-93, y 4-20. 2) large main panel: x 7-93, y 23-72. 3) one box at bottom left: x 7-50, y 76-95. Keep the main artwork in the bottom right area only, x 55-96, below y 74.'],
+      ['استوری با قطعات','Vertical 9:16 background (2160x3840 or larger) for a factory packaging maintenance report. Layout in percent of the image: 1) title panel: x 7-93, y 4-16. 2) large main panel: x 7-93, y 19-50. 3) wide parts panel: x 7-93, y 53-67. 4) box: x 7-50, y 70-81. 5) box: x 7-50, y 84-96. Keep the main artwork in the bottom right area only, x 55-96, below y 69.']];
+    var d=document.createElement('details'); d.className='grp'; d.style.margin='0 0 10px';
+    d.innerHTML='<summary>🤖 پرامپت ساخت پس‌زمینه</summary><div class="note">کپی کن و حال‌وهوای طرح رو آخرش بنویس.</div>';
+    P.forEach(function(x){
+      var b=document.createElement('button'); b.type='button'; b.className='sec'; b.style.marginTop='6px'; b.textContent='کپی: '+x[0];
+      var ta=document.createElement('textarea'); ta.readOnly=true; ta.dir='ltr'; ta.value=x[1]+END; ta.hidden=true;
+      b.addEventListener('click',function(){
+        function manual(){ta.hidden=false; ta.focus(); ta.select(); var ok=false; try{ok=document.execCommand('copy')}catch(e){} setStatus(ok?'کپی شد ✓':'متن رو انتخاب و کپی کن.',!ok)}
+        if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(ta.value).then(function(){setStatus('کپی شد ✓',false)},manual); else manual();
+      });
+      d.appendChild(b); d.appendChild(ta);
+    });
+    var box=document.getElementById('gFontBox'); box.parentNode.insertBefore(d,box);
+  }
   function initFold(){
     [].forEach.call(document.querySelectorAll('.wrap>.card'),function(c){
       var h=c.querySelector('h2'); if(!h)return;
@@ -2049,7 +2067,7 @@ input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
 
   }
 
-  buildFontOptions(); load(); render(); setupDownloads(); restoreFont(); bindExtra(); initDate(); bindTune(); syncTune(); bindSteps(); initNames(); initPad(); initShift(); initFold(); initUI(); initThemes(); initFix(); initFormal(); initViewer(); initBg(); initPick(); initPaper(); initSafety(); initStatus(); initQuick(); initStory(); initPalette(); initStoryBg(); initBank(); initBrand(); initTabs(); initGTune(); showFontNote(selKey());
+  buildFontOptions(); load(); render(); setupDownloads(); restoreFont(); bindExtra(); initDate(); bindTune(); syncTune(); bindSteps(); initNames(); initPad(); initShift(); initFold(); initUI(); initThemes(); initFix(); initFormal(); initViewer(); initBg(); initPick(); initPaper(); initSafety(); initStatus(); initQuick(); initStory(); initPalette(); initStoryBg(); initBank(); initPrompts(); initBrand(); initTabs(); initGTune(); showFontNote(selKey());
   setStatus('در حال آماده‌سازی عکس و فونت…',false);
   Promise.all([loadBoard(),selKey()==='custom'?Promise.resolve():loadFont(selKey())]).then(function(){setStatus('آماده‌ست.',false)},function(){setStatus('بارگذاری عکس یا فونت ناموفق بود؛ صفحه رو دوباره باز کن',true)});
 })();
