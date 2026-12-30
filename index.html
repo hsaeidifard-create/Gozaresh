@@ -743,31 +743,32 @@ input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
     setStatus('در حال بارگذاری فونت…',false);
     (isGal()?Promise.all([loadFont(key).then(function(){GKEY=key})].concat((val('mode')==='story'?storyStyles():BGS.filter(function(g){return !CUSTOM&&PICK.indexOf(g.id)>=0})).map(function(g){return ensureImg(g.img)}))):loadFont(val('mode')==='board'?key:(GKEY=key))).then(function(){finishMake(key,list)},function(){setStatus('بارگذاری فونت ناموفق بود',true)});
   }
-  function boardType(n){var t=val('bType'); return t==='normal'&&document.getElementById('bAuto').checked&&n>8?'vert':t}
+  function isVert(n){var o=val('bOr'); return o==='v'||(o==='auto'&&n>8)}
+  function boardType(n){var t=val('bType'); return t==='normal'&&isVert(n)?'vert':t}
   function composeBoardX(data,type){
-    var W2=type==='vert'?1080:1448, XL, XR, TOP, BOTTOM, FR=type==='frame';
-    var base=Math.round((T.cap||46)*(type==='vert'?0.95:1)), inTitle=data.names&&val('namePos')==='title';
-    var inBand=!!data.names&&!inTitle&&(FR||val('namePos')==='band'), lines=FR||document.getElementById('bLines').checked;
+    var V=!!data.vert, W2=V?1080:1448, XL, XR, TOP, BOTTOM, FR=type==='frame';
+    var base=Math.round((T.cap||46)*(V?0.95:1)), inTitle=data.names&&val('namePos')==='title';
+    var inBand=!!data.names&&!inTitle&&val('namePos')==='band', lines=FR||document.getElementById('bLines').checked;
     function g(id){return document.getElementById(id).value}
     var FC={bis:'sBis',title:'sHead',date:'sHead',shift:'sHead',names:'sNames',k:'sText',par:'sText',hl:'sDev',line:'sRule'};
     function col(key){return FR&&FC[key]?g(FC[key]):colorOf(key)}
-    CUR_D='board-'+type; DLIST=[{k:CUR_D,name:{vert:'تخته‌ی عمودی',crop:'بدون دیوار',new:'تخته‌ی تازه',frame:'قاب سرمه‌ای'}[type]}];
-    XL=type==='vert'?112:(type==='crop'?125:(FR?70:112)); XR=type==='vert'?968:(type==='crop'?1318:(FR?1378:1336));
+    CUR_D='board-'+type+(V&&type!=='vert'?'-v':''); DLIST=[{k:CUR_D,name:{vert:'تخته‌ی عمودی',crop:'بدون دیوار',new:'تخته‌ی تازه',frame:'قاب سرمه‌ای'}[type]}];
+    XL=V?(FR?60:112):(type==='crop'?125:(FR?70:112)); XR=V?(FR?1020:968):(type==='crop'?1318:(FR?1378:1336));
     FAM=famOf(data.key)+', Tahoma, sans-serif'; SEPLINE=false;
     var size, sp, lh, gap, rows, numW, total;
     function flow(px){
-      size=px; setFont(size); sp=size*T.sp; lh=size*(type==='vert'||FR?T.lh+0.45:T.lh+0.2); gap=size*T.gap*(type==='vert'||FR?1:0.4)+(lines?8:4); numW=tw(toFa(data.list.length)+'_')+16;
+      size=px; setFont(size); sp=size*T.sp; lh=size*(V||FR?T.lh+0.45:T.lh+0.2); gap=size*T.gap*(V||FR?1:0.4)+(lines?8:4); numW=tw(toFa(data.list.length)+'_')+16;
       rows=data.list.map(function(t){return wrap(unitsOf(t),XR-XL-numW,sp)});
       total=rows.reduce(function(a,r){return a+r.length*lh+gap},0);
     }
-    var H2, head=type==='vert'?330:(type==='crop'?262:290), foot=(data.names&&!inTitle&&!inBand)?100:30, band=inBand?74:0;
-    if(type==='vert'){
+    var H2, head=V?330:(type==='crop'?262:290), foot=(data.names&&!inTitle&&!inBand)?100:30, band=inBand?74:0;
+    if(V){
       flow(base); H2=Math.max(1150,Math.min(2600,Math.ceil(head+band+total+foot+150)));
     } else if(FR){ flow(base); H2=Math.max(1140,Math.min(2400,Math.ceil(head+band+total+foot+60))); } else H2=type==='crop'?1153:1086;
-    TOP=head+band; BOTTOM=H2-(type==='vert'?115:(type==='crop'?110:(FR?45:95)))-foot;
+    TOP=head+band; BOTTOM=H2-(V?115:(type==='crop'?110:(FR?45:95)))-foot;
     for(var px=base;px>=14;px--){flow(px); if(total<=BOTTOM-TOP)break}
     cv.width=W2; cv.height=H2; ctx.setTransform(1,0,0,1,0,0); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1; ctx.shadowColor='transparent';
-    if(type==='vert'){
+    if(V&&(type==='vert'||type==='crop')){
       /* همون تخته: گوشه‌ها و وسایل ثابت می‌مونن و فقط وسطش کشیده می‌شه */
       var fx=boardImg.width/1448, fy=boardImg.height/1086;
       [[80,240,0,160],[240,580,160,315],[580,810,475,230],[810,1050,705,215],[1050,1210,920,160]].forEach(function(c){
@@ -795,8 +796,8 @@ input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
     }
     function run(toks,px,right){setFont(px); var cur=right; toks.forEach(function(t){setFont(px);var q=tw(t[0]);word(t[0],cur,y0,px,col(t[1]));cur-=q+px*0.26}); return right-cur}
     function wide(toks,px){setFont(px); return toks.reduce(function(a,t){return a+tw(t[0])+px*0.26},0)}
-    var cx=(XL+XR)/2, y0, bpx=Math.round((type==='vert'?58:64)*(T.bis||74)/74);
-    setFont(bpx); var bt='بسم الله الرحمن الرحیم', bw=tw(bt), bm=bisPos(cx-bw/2,type==='vert'?150:(type==='crop'?122:132),bw,XL,XR,90,head-120);
+    var cx=(XL+XR)/2, y0, bpx=Math.round((V?58:64)*(T.bis||74)/74);
+    setFont(bpx); var bt='بسم الله الرحمن الرحیم', bw=tw(bt), bm=bisPos(cx-bw/2,V?150:(type==='crop'?122:132),bw,XL,XR,90,head-120);
     word(bt,bm.x+bw/2,bm.y,bpx,col('bis'),'center');
     var title=applyWords(['گزارش','کار','فنی','بسته','بندی'].concat(inTitle?('('+data.names+')').split(' '):[]).map(function(w,i){return [w,i<5?'title':'names']}));
     var dt=applyWords([[data.date,'date'],['شیفت','shift'],[data.shift,'shift']]), hp=Math.round(base*1.02);
@@ -819,14 +820,15 @@ input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
       y+=gap;
     });
     if(data.names&&!inTitle&&!inBand){y0=BOTTOM+foot/2+10+dN[1]; run(nm,np,XL+wide(nm,np)+dN[0])}
-    drawSummary(XR,BOTTOM+foot/2,500,22,col('k'),'right'); drawBrand(XL,type==='vert'?100:82,64);
+    drawSummary(XR,BOTTOM+foot/2,500,22,col('k'),'right'); drawBrand(XL,V?100:82,64);
+    if(V&&type==='crop'){var tmp=document.createElement('canvas'); tmp.width=cv.width; tmp.height=cv.height; tmp.getContext('2d').drawImage(cv,0,0); cv.width=1030; cv.height=H2-60; ctx.drawImage(tmp,-25,-30)}
     return size;
   }
   function initBoards(){
     var d=document.createElement('div'); d.id='bBox'; d.style.marginBottom='10px';
-    d.innerHTML='<label for="bType">نوع تخته</label><select id="bType"><option value="normal">عادی (افقی)</option><option value="vert">عمودی</option><option value="crop">بدون دیوار</option><option value="new">تخته‌ی تازه</option><option value="frame">قاب سرمه‌ای</option></select><div class="chk"><input type="checkbox" id="bAuto" checked><label for="bAuto">بیشتر از ۸ مورد، خودکار عمودی بشه</label></div><div class="chk"><input type="checkbox" id="bLines"><label for="bLines">خط کم‌رنگ بین موارد (غیر از تخته‌ی عادی)</label></div>';
+    d.innerHTML='<label for="bType">نوع تخته</label><select id="bType"><option value="normal">عادی (افقی)</option><option value="crop">بدون دیوار</option><option value="new">تخته‌ی تازه</option><option value="frame">قاب سرمه‌ای</option></select><label for="bOr" style="margin-top:8px">جهت تخته</label><select id="bOr"><option value="auto">خودکار (بیشتر از ۸ مورد عمودی)</option><option value="h">افقی</option><option value="v">عمودی</option></select><div class="chk"><input type="checkbox" id="bLines"><label for="bLines">خط کم‌رنگ بین موارد (غیر از تخته‌ی عادی)</label></div>';
     var f=document.getElementById('gFontBox'); f.parentNode.insertBefore(d,f);
-    ['bType','bAuto','bLines'].forEach(function(id){
+    ['bType','bOr','bLines'].forEach(function(id){
       var e=d.querySelector('#'+id), pr=e.type==='checkbox'?'checked':'value';
       try{var v=localStorage.getItem('board_'+id); if(v!==null)e[pr]=pr==='checked'?v==='1':v}catch(x){}
       e.addEventListener('change',function(){try{localStorage.setItem('board_'+id,pr==='checked'?(e.checked?'1':'0'):e.value)}catch(x){} rerender()});
@@ -844,7 +846,7 @@ input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
     document.getElementById('gallery').innerHTML='';
     if(isGal()){makeGallery(data);return}
     if(val('mode')==='formal'){size=composeFormal(data)}
-    else if(boardType(data.list.length)!=='normal'){data.key=key; size=composeBoardX(data,boardType(data.list.length))}
+    else if(boardType(data.list.length)!=='normal'){data.key=key; data.vert=isVert(data.list.length); size=composeBoardX(data,boardType(data.list.length))}
     else{cv.width=W;cv.height=H;size=compose(data);paint();onBoard()}
     try{
       resultImg.src=cv.toDataURL(imgType(),0.92);
@@ -1346,9 +1348,9 @@ input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
     function txt(t,x,line,size,color,align){ctx.font=size+'px '+FAM;ctx.direction='rtl';ctx.textAlign=align||'right';ctx.textBaseline='alphabetic';ctx.fillStyle=color;ctx.fillText(t,x,line*L-14)}
     var mid=(XL+MR)/2;
     txt('بسم الله الرحمن الرحیم',mid,2,34,PEN,'center');
-    txt('گزارش کار فنی بسته‌بندی',mid,3,50,hl?colorOf('title'):RED,'center');
+    var NP=val('namePos'), nmT=data.names?data.names.split(/\s*_\s*/).filter(Boolean).join(' _ '):'', hd='گزارش کار فنی بسته‌بندی'+(nmT&&NP==='title'?' ('+nmT+')':''), hz=50; ctx.font=hz+'px '+FAM; while(hz>22&&ctx.measureText(hd).width>MR-XL-40){hz-=2;ctx.font=hz+'px '+FAM} txt(hd,mid,3,hz,hl?colorOf('title'):RED,'center');
     txt('تاریخ: '+data.date,XR,5,34,PEN); txt('شیفت: '+data.shift,XL,5,34,PEN,'left');
-    var line=6;
+    var line=6; if(nmT&&NP==='band'){txt(nmT,mid,6,34,PEN,'center'); line=7}
     rows.forEach(function(r,i){
       txt(toFa(i+1)+'_',PW-45,line,px,RED);
       r.forEach(function(row){
@@ -1357,7 +1359,7 @@ input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
         line++;
       });
     });
-    drawSummary(XR,(line+1)*L-26,XR-XL,28,PEN,'right'); if(data.names)txt(data.names.split(/\s*_\s*/).join(' _ '),XL,line+4,34,PEN,'left'); drawBrand(40,40,130);
+    drawSummary(XR,(line+1)*L-26,XR-XL,28,PEN,'right'); if(nmT&&NP==='bottom')txt(nmT,XL,line+4,34,PEN,'left'); drawBrand(40,40,130);
     return px;
   }
   function composeFormal(data){
@@ -1367,20 +1369,20 @@ input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
     FAM=famOf(GKEY)+', Tahoma, sans-serif'; SEPLINE=false; setFont(px);
     var rows=data.list.map(function(t){return wrap(unitsOf(t),R-M-numW-40,sp)});
     var hs=rows.map(function(r){return r.length*lh+28});
-    var names=data.names?data.names.split(/\s*_\s*/).filter(Boolean):[];
+    var names=data.names&&val('namePos')==='bottom'?data.names.split(/\s*_\s*/).filter(Boolean):[];
     var sig=Math.ceil(names.length/3)*100;
-    var need=490+hs.reduce(function(a,b){return a+b},0)+70+sig+100;
+    var need=560+hs.reduce(function(a,b){return a+b},0)+70+sig+100;
     cv.width=PW; cv.height=Math.max(1754,Math.ceil(need));
     ctx.fillStyle='#fff'; ctx.fillRect(0,0,PW,cv.height);
     ctx.strokeStyle='#1f2937'; ctx.lineWidth=3; ctx.strokeRect(40,40,PW-80,cv.height-80);
     function txt(t,x,y,size,align,color){ctx.font=size+'px '+FAM;ctx.direction='rtl';ctx.textAlign=align||'right';ctx.textBaseline='middle';ctx.fillStyle=color||ink;ctx.fillText(t,x,y)}
     ctx.font='30px '+FAM; var fw=ctx.measureText('بسم الله الرحمن الرحیم').width, fm=bisPos(PW/2-fw/2,105,fw,55,PW-55,65,cv.height-65);
     txt('بسم الله الرحمن الرحیم',fm.x+fw/2,fm.y,30,'center');
-    txt('گزارش کار فنی بسته‌بندی',PW/2,180,52,'center');
+    var NP=val('namePos'), nmT=data.names?data.names.split(/\s*_\s*/).filter(Boolean).join(' _ '):'', hd='گزارش کار فنی بسته‌بندی'+(nmT&&NP==='title'?' ('+nmT+')':''), hz=52; ctx.font=hz+'px '+FAM; while(hz>24&&ctx.measureText(hd).width>PW-180){hz-=2;ctx.font=hz+'px '+FAM} txt(hd,PW/2,180,hz,'center');
     ctx.lineWidth=2;
     ctx.fillStyle='#f3f4f6'; ctx.fillRect(M,250,R-M,70); ctx.strokeRect(M,250,R-M,70);
     txt('تاریخ: '+data.date,R-25,286,30); txt('شیفت: '+data.shift,M+25,286,30,'left');
-    var y=350;
+    var y=350; if(nmT&&NP==='band'){txt(nmT,PW/2,362,30,'center'); ctx.strokeStyle='#111'; ctx.beginPath(); ctx.moveTo(M,395); ctx.lineTo(R,395); ctx.stroke(); y=420}
     ctx.fillStyle='#1f2937'; ctx.fillRect(M,y,R-M,64);
     txt('ردیف',R-numW/2,y+33,30,'center','#fff'); txt('شرح کار',(M+R-numW)/2,y+33,30,'center','#fff');
     y+=64;
@@ -2360,6 +2362,43 @@ input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
       if(w===undefined)ft(t,x,y); else ft(t,x,y,w);
     };
   }
+  var PROF={}, CURK='';
+  var PNAMES={'board-normal':'تخته‌ی عادی','board-crop':'تخته‌ی بدون دیوار','board-new':'تخته‌ی تازه','board-frame':'قاب سرمه‌ای',formal:'گزارش رسمی',graphic:'طرح گرافیکی',story:'استوری'};
+  function profKey(){return val('mode')==='board'?'board-'+val('bType'):val('mode')}
+  function profIds(){return [].map.call(document.querySelectorAll('.cg input[type=color]'),function(e){return e.id}).concat('namePos')}
+  function initProfiles(){
+    try{PROF=JSON.parse(localStorage.getItem('boardProf'))||{}}catch(e){}
+    var base={}; profIds().forEach(function(id){base[id]=val(id)});
+    Object.keys(PNAMES).forEach(function(k){if(!PROF[k]){PROF[k]=Object.assign({},base); if(k==='board-frame'&&base.namePos==='bottom')PROF[k].namePos='band'}});
+    var box=document.getElementById('themes').parentNode, note=document.createElement('div'); note.id='profNote'; note.style.cssText='font-weight:700;margin-bottom:8px';
+    box.insertBefore(note,document.getElementById('themes'));
+    var all=document.createElement('button'); all.type='button'; all.className='link'; all.textContent='همین رنگ‌ها برای همه‌ی طرح‌ها'; all.style.marginBottom='8px';
+    box.insertBefore(all,document.getElementById('themes'));
+    function save(){try{localStorage.setItem('boardProf',JSON.stringify(PROF))}catch(e){}}
+    function keep(){if(!CURK)return; profIds().forEach(function(id){PROF[CURK][id]=val(id)}); save()}
+    function visible(){
+      var story=CURK==='story', frame=CURK==='board-frame', card=items.some(function(t){return meta(t).d});
+      note.textContent='تنظیمات: '+PNAMES[CURK];
+      [].forEach.call(box.querySelectorAll('.cg'),function(g){
+        var h=g.querySelector('h3').textContent, show=true;
+        if(h==='استوری')show=story; else if(h==='تخته‌ی قاب سرمه‌ای')show=frame; else if(h==='کارت دستگاه')show=card;
+        else if(h==='جای اسم‌ها بین دو خط')show=CURK.indexOf('board')===0&&!frame&&val('namePos')==='band'; else show=!frame;
+        g.hidden=!show;
+      });
+      document.getElementById('themes').hidden=frame;
+      var np=document.getElementById('namePos'); np.parentNode.hidden=story||CURK==='graphic';
+    }
+    function swap(){
+      var k=profKey(); if(!PROF[k])return;
+      if(k!==CURK){CURK=k; var pf=PROF[k]; Object.keys(pf).forEach(function(id){var e=document.getElementById(id); if(e&&pf[id]!==undefined)e.value=pf[id]})}
+      visible();
+    }
+    ['input','change'].forEach(function(ev){document.addEventListener(ev,function(e){var id=e.target&&e.target.id; if(id==='mode'||id==='bType'){swap();rerender()} else if(profIds().indexOf(id)>=0){keep();visible()}})});
+    document.addEventListener('click',function(){setTimeout(function(){swap();keep()},0)});
+    all.addEventListener('click',function(){Object.keys(PROF).forEach(function(k){profIds().forEach(function(id){if(id!=='namePos')PROF[k][id]=val(id)})}); save(); setStatus('رنگ‌ها برای همه‌ی طرح‌ها اعمال شد ✓',false)});
+    document.getElementById('make').addEventListener('click',swap,true);
+    swap();
+  }
   function initFold(){
     [].forEach.call(document.querySelectorAll('.wrap>.card'),function(c){
       var h=c.querySelector('h2'); if(!h)return;
@@ -2425,7 +2464,7 @@ input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
 
   }
 
-  buildFontOptions(); load(); render(); setupDownloads(); restoreFont(); bindExtra(); initDate(); bindTune(); syncTune(); bindSteps(); initNames(); initPad(); initShift(); initFold(); initUI(); initThemes(); initFix(); initFormal(); initViewer(); initBg(); initPick(); initPaper(); initSafety(); initStatus(); initCards(); initQuick(); initStory(); initPalette(); initStoryBg(); initBank(); initPrompts(); dropAI(); initBrand(); initGTune(); initBoards(); initSizeCard(); initCommit(); initTabs(); showFontNote(selKey());
+  buildFontOptions(); load(); render(); setupDownloads(); restoreFont(); bindExtra(); initDate(); bindTune(); syncTune(); bindSteps(); initNames(); initPad(); initShift(); initFold(); initUI(); initThemes(); initFix(); initFormal(); initViewer(); initBg(); initPick(); initPaper(); initSafety(); initStatus(); initCards(); initQuick(); initStory(); initPalette(); initStoryBg(); initBank(); initPrompts(); dropAI(); initBrand(); initGTune(); initBoards(); initSizeCard(); initCommit(); initTabs(); initProfiles(); showFontNote(selKey());
   setStatus('در حال آماده‌سازی عکس و فونت…',false);
   Promise.all([loadBoard(),selKey()==='custom'?Promise.resolve():loadFont(selKey())]).then(function(){setStatus('آماده‌ست.',false)},function(){setStatus('بارگذاری عکس یا فونت ناموفق بود؛ صفحه رو دوباره باز کن',true)});
 })();
