@@ -766,12 +766,13 @@ input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
       function place(o,right,width,at){plan.push({i:o.i,r:o.r,right:right,width:width,y:at})}
       function flush(){
         if(!seg.length)return;
-        var all=seg.reduce(function(a,o){return a+h(o)},0), best=seg.length, bh=all, acc=0;
-        for(var k=0;k<seg.length-1;k++){acc+=h(seg[k]); var m=Math.max(acc,all-acc); if(m<bh){bh=m;best=k+1}}
-        var y1=y, y2=y;
-        seg.forEach(function(o,n){if(n<best){place(o,XR,cw,y1);y1+=h(o)}else{place(o,XL+cw,cw,y2);y2+=h(o)}});
-        if(best<seg.length)divs.push([y,Math.max(y1,y2)-gap]);
-        y=Math.max(y1,y2); seg=[];
+        var y0=y;
+        for(var k=0;k<seg.length;k+=2){
+          var a=seg[k], b=seg[k+1]; place(a,XR,cw,y); if(b)place(b,XL+cw,cw,y);
+          y+=Math.max(h(a),b?h(b):0);
+        }
+        if(seg.length>1)divs.push([y0,y-gap]);
+        seg=[];
       }
       data.list.forEach(function(t,i){
         var full=function(){return wrap(unitsOf(t),XR-XL-numW,sp)};
@@ -781,9 +782,9 @@ input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
       });
       flush(); total=y;
     }
-    var H2, head=V?330:(NOR?315:(type==='crop'?262:290)), foot=(data.names&&!inTitle&&!inBand)?100:30, band=inBand?74:0;
+    var H2, head=V?330:(NOR?330:(type==='crop'?262:290)), foot=(data.names&&!inTitle&&!inBand)?100:30, band=inBand?74:0;
     function solve(cols){
-      if(V){flow(base,0,cols); H2=Math.max(1150,Math.min(type==='crop'?1890:1920,Math.ceil(head+band+total+foot+150)))}
+      if(V){flow(base,0,cols); H2=Math.max(760,Math.min(type==='crop'?1890:1920,Math.ceil(head+band+total+foot+125)))}
       else if(FR){flow(base,0,cols); H2=Math.max(1140,Math.min(2400,Math.ceil(head+band+total+foot+60)))} else H2=type==='crop'?1153:1086;
       TOP=head+band; BOTTOM=H2-(V?115:(NOR?181:(type==='crop'?110:(FR?45:95))))-foot;
       var fits=false, q0=0; [0,0.25,0.5,0.75,1].forEach(function(q){if(!fits){flow(base,q,cols); q0=q; fits=total<=BOTTOM-TOP}});
@@ -827,7 +828,7 @@ input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
     function run(toks,px,right){setFont(px); var cur=right; toks.forEach(function(t){setFont(px);var q=tw(t[0]);word(t[0],cur,y0,px,col(t[1]));cur-=q+px*0.26}); return right-cur}
     function wide(toks,px){setFont(px); return toks.reduce(function(a,t){return a+tw(t[0])+px*0.26},0)}
     var cx=(XL+XR)/2, y0, bpx=Math.round((V?58:64)*(T.bis||74)/74);
-    setFont(bpx); var bt='بسم الله الرحمن الرحیم', bw=tw(bt), bm=bisPos(cx-bw/2,V?150:(NOR?178:(type==='crop'?122:132)),bw,XL,XR,90,head-120);
+    setFont(bpx); var bt='بسم الله الرحمن الرحیم', bw=tw(bt), bm=bisPos(cx-bw/2,V?150:(NOR?194:(type==='crop'?122:132)),bw,XL,XR,90,head-120);
     word(bt,bm.x+bw/2,bm.y,bpx,col('bis'),'center');
     var title=applyWords(['گزارش','کار','فنی','بسته','بندی'].concat(inTitle?('('+data.names+')').split(' '):[]).map(function(w,i){return [w,i<5?'title':'names']}));
     var dt=applyWords([[data.date,'date'],['شیفت','shift'],[data.shift,'shift']]), hp=Math.round(base*1.02);
@@ -1523,6 +1524,7 @@ input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
   }
   var GDEF={items:100,head:100,bis:100,names:100,lh:100,wt:0}, G=Object.assign({},GDEF);
   try{Object.assign(G,JSON.parse(localStorage.getItem('boardGTune'))||{})}catch(e){}
+  var GSHOW=null;
   function initGTune(){
     var d=document.createElement('details'); d.className='grp'; d.style.margin='0 0 10px';
     d.innerHTML='<summary>اندازه‌ی نوشته‌های طرح گرافیکی</summary>';
@@ -1535,7 +1537,7 @@ input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
       function btn(t,dir){var b=document.createElement('button');b.type='button';b.textContent=t;
         b.addEventListener('click',function(){G[r[0]]=Math.max(r[3],Math.min(r[4],G[r[0]]+dir*r[2]));show();keep()});return b}
       row.appendChild(name);row.appendChild(btn('−',-1));row.appendChild(v);row.appendChild(btn('+',1));d.appendChild(row);
-      shows.push(show);show();
+      shows.push(show);show(); GSHOW=function(){shows.forEach(function(f){f()})};
     });
     var reset=document.createElement('button'); reset.type='button'; reset.className='link'; reset.textContent='اندازه‌های پیش‌فرض'; reset.style.marginTop='8px';
     reset.addEventListener('click',function(){G=Object.assign({},GDEF);shows.forEach(function(f){f()});keep()});
@@ -1765,18 +1767,30 @@ input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
     word(bt,bm.x+bw,bm.y,bpx,colorOf('bis'));
     line(applyWords(['گزارش','کار','فنی','بسته','بندی'].map(function(w){return [w,'title']})),Math.round(st.hs[1]*G.head/100),CX,st.ys[1],'title');
     line(applyWords([[data.date,'date'],['|','k'],['شیفت','shift'],[data.shift,'shift']]),Math.round(st.hs[2]*G.head/100),CX,st.ys[2],'date');
-    for(size=Math.round((st.font==='aviny'?60:46)*G.items/100);size>=14;size--){
-      setFont(size); sp=size*0.28; lh=size*(/nastaliq/i.test(st.font)?2.2:1.55)*G.lh/100; gap=size*0.35; numW=tw(toFa(data.list.length)+'_')+14;
-      var mins=val('mode')==='story'&&opt('oParts')?itemStops():[];
-      var NT=st.notch||(NOTCH[st.id.split('-')[0]]||null), yy=TOP;
-      rows=data.list.map(function(t,n){var u=unitsOf(t), m=mins[n];
-        if(m)u.push((m==='h'?['(حین','کار)']:['(تعمیر',toFa(m[0]),'تا',toFa(m[1])+')']).map(function(x){return [x,sc('cStop')]}));
-        var r=wrap(u,XR-XL-numW,sp), right=XR;
-        if(NT&&yy+r.length*lh>NT[1]){right=NT[0];r=wrap(u,right-XL-numW,sp)}
-        r.right=right; yy+=r.length*lh+gap; return r});
-      total=yy-TOP;
-      if(total<=BOT-TOP-(!st.sum&&summary().length?44:0))break;
+    var mins=val('mode')==='story'&&opt('oParts')?itemStops():[], NT=st.notch||(NOTCH[st.id.split('-')[0]]||null);
+    function items_(t,n){var u=unitsOf(t), m=mins[n]; if(m)u.push((m==='h'?['(حین','کار)']:['(تعمیر',toFa(m[0]),'تا',toFa(m[1])+')']).map(function(x){return [x,sc('cStop')]})); return u}
+    function fit(cols){
+      for(size=Math.round((st.font==='aviny'?60:46)*G.items/100);size>=14;size--){
+        setFont(size); sp=size*0.28; lh=size*(/nastaliq/i.test(st.font)?2.2:1.55)*G.lh/100; gap=size*0.35; numW=tw(toFa(data.list.length)+'_')+14;
+        var yy=TOP; rows=[];
+        for(var i=0;i<data.list.length;i+=cols){
+          var right=XR, group, hh;
+          for(var pass=0;pass<2;pass++){
+            var cw=cols===2?(right-XL-40)/2:right-XL; group=[];
+            for(var c=0;c<cols&&i+c<data.list.length;c++){var r=wrap(items_(data.list[i+c],i+c),cw-numW,sp); r.right=c?XL+cw:right; r.i=i+c; r.y0=yy-TOP; group.push(r)}
+            hh=Math.max.apply(null,group.map(function(r){return r.length*lh}));
+            if(NT&&right!==NT[0]&&yy+hh>NT[1])right=NT[0]; else break;
+          }
+          rows=rows.concat(group); yy+=hh+gap;
+        }
+        total=yy-TOP;
+        if(total<=BOT-TOP-(!st.sum&&summary().length?44:0))break;
+      }
+      return size;
     }
+    var want=val('pCols'), cols=1;
+    if(data.list.length>1){ if(want==='2')cols=2; else if(want==='auto'){var s1=fit(1), s2=fit(2); cols=s2>=s1*1.12?2:1} }
+    fit(cols);
     var SR=(st.notch||NOTCH[st.id.split('-')[0]]||[XR])[0];
     if(!st.sum){drawSummary((XL+SR)/2,BOT,SR-XL,28,colorOf('k'))} else drawSummary(st.sum[0],st.sum[1]+(data.names&&!st.custom?65:0),st.sum[2],30,colorOf('k'));
     if(st.lg)drawBrand(st.lg[0],st.lg[1],st.lg[2]);
@@ -1787,7 +1801,7 @@ input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
     var y=TOP+lh/2;
     rows.forEach(function(r,i){
       r.forEach(function(row,ri){
-        setFont(size); if(ri===0)word(toFa(i+1)+'_',r.right,y,size,colorOf('k'));
+        setFont(size); if(ri===0){y=TOP+lh/2+r.y0; word(toFa(r.i+1)+'_',r.right,y,size,colorOf('k'))}
         var cur=r.right-numW;
         row.forEach(function(u){u.forEach(function(tk){setFont(size);var q=tw(tk[0]);word(tk[0],cur,y,size,colorOf(tk[1]));cur-=q+sp})});
         y+=lh;
@@ -1831,11 +1845,13 @@ input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
     });
   }
   function makeGallery(data){
+    keep();
     var box=document.getElementById('gallery'); box.innerHTML='';
     var list=val('mode')==='story'?storyStyles():pickedStyles();
     if(!list.length){setStatus(val('mode')==='story'?'پس‌زمینه‌ای انتخاب نشده، یا کادرهای عکس خودت کامل نیست.':'اول کادرهای عکس خودت رو از «تنظیم کادرها» مشخص کن.',true);return}
     DLIST=[];
     list.forEach(function(st){
+      var pid=st.id+(st.custom||st.id==='custom'?':'+st.img.src.length:''); applyVals(ensure('p:'+pid));
       composeAny(data,st); DLIST.push({k:CUR_D,name:st.name});
       var url=cv.toDataURL('image/jpeg',0.92), name=fileName(st.id);
       var im=document.createElement('img'); im.src=url; im.alt=st.name; box.appendChild(im);
@@ -1847,7 +1863,7 @@ input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
     });
     var gm=document.getElementById('gmini'); if(gm){gm.src=box.querySelector('img').src; gm.style.display='block'} document.getElementById('mini').style.display='none';
     ['result','save','share','saveNote'].forEach(function(id){document.getElementById(id).style.display='none'});
-    setStatus('طرح گرافیکی ساخته شد.',false); scrollResult(); save();
+    if(CURK)applyVals(ensure(CURK)); setStatus('طرح گرافیکی ساخته شد.',false); scrollResult(); save();
   }
   function fileOf(url,name){var bin=atob(url.split(',')[1]),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new File([u],name,{type:'image/jpeg'})}
   function saveImage(url,name){
@@ -1971,27 +1987,90 @@ input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
     var f=[w,w.replace(/\u200c?(ها|های|هایی)$/,''),w.replace(/(\u200c?ی|\u200cای)$/,''),w.replace(/\u200c?(ها|های)?(ی)?$/,'')];
     return f.some(function(x){return x.length<3||VOCAB.indexOf(x)>=0||MINE.indexOf(x)>=0||typeList().indexOf(x)>=0});
   }
+  var PAIRS={}, DEL=[];
+  try{PAIRS=JSON.parse(localStorage.getItem('boardPairs'))||{}; DEL=JSON.parse(localStorage.getItem('boardDel'))||[]}catch(e){}
+  var FA=/[\u0621-\u064A\u067E\u0686\u0698\u06A9\u06AF\u06CC\u200c]+/g, SKIP=['دستگاه','از','به','در','و','که','بر','روی','را','با'];
+  function stem(w){return w.replace(/\u200c?(ها|های|هایی)$/,'').replace(/(\u200c?ی|\u200cای)$/,'')}
+  function ctxWords(text,w){return (text.match(FA)||[]).map(stem).filter(function(x){return x.length>1&&x!==w&&SKIP.indexOf(x)<0})}
+  function savePairs(){try{localStorage.setItem('boardPairs',JSON.stringify(PAIRS));localStorage.setItem('boardDel',JSON.stringify(DEL))}catch(e){}}
+  function learnCtx(p,w,text){
+    var c=p.ctx[w]||(p.ctx[w]={}); ctxWords(text,w).forEach(function(x){c[x]=(c[x]||0)+1});
+    var s=p.seen||(p.seen=[]); if(s.indexOf(text)<0){s.push(text); if(s.length>6)s.shift()}
+  }
+  function score(p,w,text){var c=p.ctx[w]||{}; return ctxWords(text,w).reduce(function(a,x){return a+(c[x]||0)},0)}
+  function addPair(a,b,text){
+    a=stem(a); b=stem(b); if(a===b)return; var k=[a,b].sort().join('|'), p=PAIRS[k]||(PAIRS[k]={w:[a,b],ctx:{}});
+    learnCtx(p,a,text); savePairs();
+  }
+  function observe(text){ /* از گزارش‌های ساخته‌شده یاد می‌گیرد */
+    var ws=(text.match(FA)||[]).map(stem);
+    Object.keys(PAIRS).forEach(function(k){var p=PAIRS[k]; p.w.forEach(function(w){if(ws.indexOf(w)>=0&&(p.seen||[]).indexOf(text)<0)learnCtx(p,w,text)})});
+    savePairs();
+  }
   function suggest(text){
-    var out=[], seen={};
-    (text.match(/[\u0621-\u064A\u067E\u0686\u0698\u06A9\u06AF\u06CC\u200c]+/g)||[]).forEach(function(w){
-      if(seen[w]||known(w))return; seen[w]=1;
-      var suf=(w.match(/\u200c?(ها|های)$/)||[''])[0], base=w.slice(0,w.length-suf.length), best=null, bd=base.length>=7?3:2;
-      VOCAB.concat(MINE).forEach(function(v){if(v.length<3||Math.abs(v.length-base.length)>2)return; var d=dist(base,v); if(d<bd){bd=d;best=v}});
-      if(best&&(best==='جهت'||!(base.length<4&&best.length<4)))out.push({w:w,to:best+suf,base:base});
+    var out=[], seen={}, remind=(document.getElementById('oSimilar')||{checked:true}).checked;
+    (text.match(FA)||[]).forEach(function(w){
+      if(seen[w])return; seen[w]=1;
+      var suf=(w.match(/\u200c?(ها|های)$/)||[''])[0], base=w.slice(0,w.length-suf.length);
+      if(known(w)){
+        if(!remind)return; var me=stem(base);
+        Object.keys(PAIRS).forEach(function(k){
+          var p=PAIRS[k], i=p.w.indexOf(me); if(i<0)return; var other=p.w[1-i];
+          if(score(p,other,text)>=score(p,me,text)+2)out.push({w:w,base:base,opts:[base.replace(me,other)+suf],known:true});
+        });
+        return;
+      }
+      var bd=base.length>=7?3:2, list=[];
+      VOCAB.concat(MINE).forEach(function(v){if(v.length<3||Math.abs(v.length-base.length)>2)return; var d=dist(base,v); if(d<bd||d===bd-1)list.push([d,v])});
+      list.sort(function(x,y){return x[0]-y[0]});
+      if(!list.length)return; var best=list[0][1]; if(!(best==='جهت'||!(base.length<4&&best.length<4)))return;
+      var opts=[best];
+      Object.keys(PAIRS).forEach(function(k){
+        var p=PAIRS[k]; if(!list.some(function(x){return p.w.indexOf(stem(x[1]))>=0&&x[0]<=list[0][0]+1}))return;
+        opts=p.w.slice().sort(function(x,y){return score(p,y,text)-score(p,x,text)});
+      });
+      out.push({w:w,base:base,opts:opts.map(function(o){return o+suf})});
     });
-    return out.slice(0,4);
+    return out.slice(0,4).map(function(g){g.to=g.opts[0];return g});
   }
   function askSpell(ta,box){
     box.innerHTML=''; if(!VOCAB)return; var text=ta.value;
     if(document.activeElement===ta&&!/[\s،؛.)]$/.test(text))text=text.replace(/\S+$/,''); /* کلمه‌ی نیمه‌کاره */
     suggest(text).forEach(function(g){
-      var row=document.createElement('div'); row.className='fix';
-      row.appendChild(document.createTextNode('«'+g.w+'» ← منظورت «'+g.to+'» بود؟'));
+      var row=document.createElement('div'); row.className='fix'; row.style.flexWrap='wrap';
+      row.appendChild(document.createTextNode('«'+g.w+'» ← منظورت '+(g.opts.length>1?'کدومه؟':'«'+g.to+'» بود؟')));
       function btn(t,fn){var b=document.createElement('button');b.type='button';b.textContent=t;b.addEventListener('mousedown',function(e){e.preventDefault()});b.addEventListener('click',fn);row.appendChild(b)}
-      btn('آره',function(){ta.value=ta.value.split(g.w).join(g.to);ta.dispatchEvent(new Event('input'))});
-      btn('نه، درسته',function(){MINE.push(g.base);try{localStorage.setItem('boardWords',JSON.stringify(MINE))}catch(e){}ta.dispatchEvent(new Event('input'))});
+      g.opts.forEach(function(o){btn(g.opts.length>1?o:'آره',function(){
+        var full=ta.value.split(g.w).join(o);
+        Object.keys(PAIRS).forEach(function(k){var p=PAIRS[k], i=p.w.indexOf(stem(o)); if(i>=0)learnCtx(p,p.w[i],full)}); savePairs();
+        ta.value=full; ta.dispatchEvent(new Event('input'))})});
+      btn('همین درسته',function(){
+        var w=g.base, other=g.opts[0];
+        if(g.known){var k=[stem(w),stem(other)].sort().join('|'); if(PAIRS[k]){learnCtx(PAIRS[k],stem(w),ta.value); var c=PAIRS[k].ctx[stem(w)]; ctxWords(ta.value,stem(w)).forEach(function(x){c[x]+=2}); savePairs()}}
+        else{MINE.push(w); addPair(w,other,ta.value)}
+        try{localStorage.setItem('boardWords',JSON.stringify(MINE))}catch(e){}
+        ta.dispatchEvent(new Event('input'))});
       box.appendChild(row);
     });
+  }
+  function initBankAdmin(){
+    var bank=[].filter.call(document.querySelectorAll('#items ~ details, details.grp'),function(d){return /کلمه‌های جدید/.test(d.querySelector('summary').textContent)})[0]; if(!bank)return;
+    var l=document.createElement('label'); l.className='po'; l.style.margin='8px 0'; l.innerHTML='<input type="checkbox" id="oSimilar" checked> یادآوری کلمه‌های مشابه';
+    var cb=l.querySelector('input'); try{cb.checked=localStorage.getItem('boardSimilar')!=='0'}catch(e){}
+    cb.addEventListener('change',function(){try{localStorage.setItem('boardSimilar',cb.checked?'1':'0')}catch(e){}});
+    var d=document.createElement('details'); d.innerHTML='<summary>مدیریت بانک کلمات</summary><div></div>'; var box=d.querySelector('div');
+    function draw(){
+      box.innerHTML='';
+      function row(text,del){var r=document.createElement('div'); r.className='wr'; var t=document.createElement('span'); t.textContent=text; t.style.flex='1';
+        var x=document.createElement('button'); x.type='button'; x.className='x'; x.textContent='×'; x.setAttribute('aria-label','حذف '+text);
+        x.addEventListener('click',function(){del(); try{localStorage.setItem('boardWords',JSON.stringify(MINE));localStorage.setItem('boardFixes',JSON.stringify(FIXES))}catch(e){} savePairs(); draw()}); r.appendChild(t); r.appendChild(x); box.appendChild(r)}
+      MINE.forEach(function(w){row(w,function(){MINE.splice(MINE.indexOf(w),1); DEL.push(w)})});
+      Object.keys(FIXES).forEach(function(k){row(k+' ← '+FIXES[k],function(){delete FIXES[k]; DEL.push(k)})});
+      Object.keys(PAIRS).forEach(function(k){row('مشابه: '+PAIRS[k].w.join(' / '),function(){delete PAIRS[k]})});
+      if(!box.childNodes.length)box.textContent='هنوز چیزی ثبت نشده.';
+    }
+    d.addEventListener('toggle',draw); bank.appendChild(l); bank.appendChild(d);
+    document.getElementById('make').addEventListener('click',function(){items.forEach(function(t){var m=meta(t).d||{}; [vis(t),m.f,m.a,m.c].forEach(function(x){if(x)observe(x)})})});
   }
   function initFix(){
     var cb=document.getElementById('autoFix');
@@ -2166,14 +2245,14 @@ input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
     c.appendChild(h);
     var body=document.createElement('div');
     [].slice.call(d.children).forEach(function(x){if(x.tagName!=='SUMMARY')body.appendChild(x)});
-    var note=document.createElement('div'); note.className='note'; note.textContent='برای طرح‌های گرافیکی و استوری'; body.insertBefore(note,body.firstChild); var gm=document.createElement('img'); gm.id='gmini'; gm.alt='پیش‌نمایش طرح'; body.insertBefore(gm,note.nextSibling);
+    var note=document.createElement('div'); note.className='note'; note.textContent='برای طرح‌های گرافیکی و استوری'; body.insertBefore(note,body.firstChild); var gm=document.createElement('img'); gm.id='gmini'; gm.alt='پیش‌نمایش طرح'; body.insertBefore(gm,note.nextSibling); var pc=document.createElement('div'); pc.innerHTML='<label for="pCols">ستون‌های طرح گرافیکی و استوری</label><select id="pCols"><option value="auto">خودکار</option><option value="1">یه ستونه</option><option value="2">دو ستونه</option></select>'; body.insertBefore(pc,gm.nextSibling); pc.querySelector('select').addEventListener('change',function(){keep();rerender()});
     c.appendChild(body); d.remove(); ref.parentNode.insertBefore(c,ref.nextSibling);
   }
   function initTabs(){
     var wrap=document.querySelector('.wrap'), tab='items', nav=document.createElement('div'); nav.className='tabs';
     var kids=[].filter.call(wrap.children,function(e){return !e.matches('header,script,style,#live')});
     kids.forEach(function(e){
-      e.dataset.tab=e.querySelector('#items,#day')?'items':((e.id==='gsize'||e.querySelector('#names,#fontSel,#words,#bx'))?'look':'out');
+      e.dataset.tab=e.querySelector('#items,#day')?'items':((e.id==='gsize'||e.id==='gfont'||e.id==='profTop'||e.querySelector('#names,#fontSel,#words,#bx'))?'look':'out');
     });
     function go(t){tab=t; kids.forEach(function(e){e.classList.toggle('off',e.dataset.tab!==t)}); [].forEach.call(nav.children,function(b){b.classList.toggle('on',b.dataset.t===t)}); window.scrollTo(0,0)}
     [['items','📝 موارد'],['look','🎨 ظاهر'],['out','🖼️ خروجی']].forEach(function(x){var b=document.createElement('button');b.type='button';b.dataset.t=x[0];b.textContent=x[1];b.addEventListener('click',function(){go(x[0])});nav.appendChild(b)});
@@ -2222,7 +2301,7 @@ input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
     function learn(v){(String(v).match(WRE)||[]).forEach(function(x){if(x!=='به\u200cعلت'&&MINE.indexOf(x)<0)MINE.push(x)})}
     function merge(d){
       if(!d)return;
-      (Array.isArray(d.ok)?d.ok:[]).forEach(function(w){w=clean(w); if(w&&MINE.indexOf(w)<0)MINE.push(w)});
+      (Array.isArray(d.ok)?d.ok:[]).forEach(function(w){w=clean(w); if(w&&MINE.indexOf(w)<0&&DEL.indexOf(w)<0)MINE.push(w)}); Object.keys(d.pairs||{}).forEach(function(k){if(!PAIRS[k]&&d.pairs[k]&&d.pairs[k].w)PAIRS[k]={w:d.pairs[k].w,ctx:d.pairs[k].ctx||{}}});
       Object.keys(d.fix||{}).forEach(function(k){var a=clean(k), b=clean(d.fix[k]); if(a&&b&&a!==b&&/^[\u0621-\u06CC\u200c ]+$/.test(a)&&!(a in FIXES))FIXES[a]=b});
       Object.keys(FIXES).forEach(function(k){learn(FIXES[k])});
       var bad=MINE.indexOf('به\u200cعلت'); if(bad>=0)MINE.splice(bad,1);
@@ -2252,7 +2331,7 @@ input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
     document.getElementById('make').addEventListener('click',collect);
     box.addEventListener('toggle',function(){if(box.open)collect()});
     box.querySelector('button.link').addEventListener('click',function(){
-      var f=new File([JSON.stringify({ok:MINE,fix:FIXES},null,1)],'words.json',{type:'application/json'});
+      var f=new File([JSON.stringify({ok:MINE,fix:FIXES,pairs:Object.keys(PAIRS).reduce(function(o,k){o[k]={w:PAIRS[k].w,ctx:PAIRS[k].ctx};return o},{})},null,1)],'words.json',{type:'application/json'});
       if(dl){dl.save({filename:'words.json',data:f});return}
       var a=document.createElement('a');a.href=URL.createObjectURL(f);a.download='words.json';document.body.appendChild(a);a.click();a.remove();
     });
@@ -2408,42 +2487,66 @@ input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
       if(w===undefined)ft(t,x,y); else ft(t,x,y,w);
     };
   }
-  var PROF={}, CURK='';
+  var PROF={}, CURK='', PSEL='';
   var PNAMES={'board-normal':'تخته‌ی عادی','board-crop':'تخته‌ی بدون دیوار','board-new':'تخته‌ی تازه','board-frame':'قاب سرمه‌ای',formal:'گزارش رسمی',graphic:'طرح گرافیکی',story:'استوری'};
-  function profKey(){return val('mode')==='board'?'board-'+val('bType'):val('mode')}
-  function profIds(){return [].map.call(document.querySelectorAll('.cg input[type=color]'),function(e){return e.id}).concat('namePos')}
+  function isPic(){return val('mode')==='graphic'||val('mode')==='story'}
+  function profKey(){if(val('mode')==='board')return 'board-'+val('bType'); if(isPic()&&PSEL&&DLIST.some(function(d){return d.k===PSEL}))return 'p:'+PSEL; return val('mode')}
+  function profIds(){return [].map.call(document.querySelectorAll('.cg input[type=color]'),function(e){return e.id}).concat('namePos','pCols','allBlue')}
+  function prop(e){return e.type==='checkbox'?'checked':'value'}
+  function ensure(k){if(!PROF[k]){var m=PROF[k.indexOf('p:')===0?val('mode'):'board-normal']; PROF[k]=JSON.parse(JSON.stringify(m||{}))} return PROF[k]}
+  function applyVals(pf){
+    profIds().forEach(function(id){var e=document.getElementById(id); if(e&&pf[id]!==undefined)e[prop(e)]=pf[id]});
+    G=Object.assign({},GDEF,pf.g||{}); if(GSHOW)GSHOW();
+    var f=selKey(); if(pf.tune&&pf.tune[f]){Object.assign(TUNE[f],pf.tune[f]); syncTune()}
+  }
+  function saveProf(){try{localStorage.setItem('boardProf',JSON.stringify(PROF))}catch(e){}}
+  function keep(){
+    if(!CURK)return; var pf=ensure(CURK);
+    profIds().forEach(function(id){var e=document.getElementById(id); if(e)pf[id]=e[prop(e)]});
+    pf.g=Object.assign({},G); pf.tune=pf.tune||{}; pf.tune[selKey()]=Object.assign({},TUNE[selKey()]); saveProf();
+  }
   function initProfiles(){
     try{PROF=JSON.parse(localStorage.getItem('boardProf'))||{}}catch(e){}
-    var base={}; profIds().forEach(function(id){base[id]=val(id)});
-    Object.keys(PNAMES).forEach(function(k){if(!PROF[k]){PROF[k]=Object.assign({},base); if(k==='board-frame'&&base.namePos==='bottom')PROF[k].namePos='band'}});
-    var box=document.getElementById('themes').parentNode, note=document.createElement('div'); note.id='profNote'; note.style.cssText='font-weight:700;margin-bottom:8px';
-    box.insertBefore(note,document.getElementById('themes'));
-    var all=document.createElement('button'); all.type='button'; all.className='link'; all.textContent='همین رنگ‌ها برای همه‌ی طرح‌ها'; all.style.marginBottom='8px';
-    box.insertBefore(all,document.getElementById('themes'));
-    function save(){try{localStorage.setItem('boardProf',JSON.stringify(PROF))}catch(e){}}
-    function keep(){if(!CURK)return; profIds().forEach(function(id){PROF[CURK][id]=val(id)}); save()}
+    var base={g:Object.assign({},G),tune:{}}; base.tune[selKey()]=Object.assign({},TUNE[selKey()]);
+    profIds().forEach(function(id){var e=document.getElementById(id); base[id]=e[prop(e)]});
+    Object.keys(PNAMES).forEach(function(k){PROF[k]=Object.assign(JSON.parse(JSON.stringify(base)),PROF[k]||{})});
+    var themes=document.getElementById('themes'), box=themes.parentNode, look=box.closest('.card');
+    var top=document.createElement('div'); top.className='card'; top.id='profTop';
+    top.innerHTML='<b id="profNote"></b><select id="profPhoto" aria-label="کدوم طرح" style="margin-top:6px"></select>';
+    var font=document.getElementById('gfont'); font.parentNode.insertBefore(top,font.nextSibling);
+    var all=document.createElement('button'); all.type='button'; all.className='link'; all.textContent='همین رنگ‌ها برای همه‌ی طرح‌ها'; all.style.marginBottom='8px'; box.insertBefore(all,themes);
+    var sel=top.querySelector('select');
+    sel.addEventListener('change',function(){PSEL=sel.value; swap()});
     function visible(){
-      var story=CURK==='story', frame=CURK==='board-frame', card=items.some(function(t){return meta(t).d});
-      note.textContent='تنظیمات: '+PNAMES[CURK];
+      var mode=val('mode'), pic=isPic(), frame=CURK==='board-frame', card=items.some(function(t){return meta(t).d});
+      sel.hidden=!pic; var d=DLIST.filter(function(x){return 'p:'+x.k===CURK})[0];
+      top.querySelector('#profNote').textContent='تنظیمات: '+(PNAMES[CURK]||(d?d.name:PNAMES[mode]));
+      if(pic){var list=DLIST.length?DLIST:[{k:'',name:'همه‌ی طرح‌ها (اول تصویر رو بساز)'}]; sel.innerHTML=''; list.forEach(function(x){var o=document.createElement('option');o.value=x.k;o.textContent=x.name;sel.appendChild(o)}); sel.value=PSEL}
       [].forEach.call(box.querySelectorAll('.cg'),function(g){
         var h=g.querySelector('h3').textContent, show=true;
-        if(h==='استوری')show=story; else if(h==='تخته‌ی قاب سرمه‌ای')show=frame; else if(h==='کارت دستگاه')show=card;
-        else if(h==='جای اسم‌ها بین دو خط')show=CURK.indexOf('board')===0&&!frame&&val('namePos')==='band'; else show=!frame;
+        if(h==='استوری')show=mode==='story'; else if(h==='تخته‌ی قاب سرمه‌ای')show=frame; else if(h==='کارت دستگاه')show=card;
+        else if(h==='جای اسم‌ها بین دو خط')show=mode==='board'&&!frame&&val('namePos')==='band'; else show=!frame;
         g.hidden=!show;
       });
-      document.getElementById('themes').hidden=frame;
-      var np=document.getElementById('namePos'); np.parentNode.hidden=story||CURK==='graphic';
+      themes.hidden=frame;
+      document.getElementById('namePos').parentNode.hidden=pic;
+      var sz=document.getElementById('gsize'); if(sz)sz.hidden=!pic;
+      [].forEach.call(document.querySelectorAll('#tCap,#tBis'),function(e){var h=e.closest('.tr'); if(h){var q=h.parentNode; [].forEach.call(q.querySelectorAll('.tr'),function(t){t.hidden=pic}); }});
     }
-    function swap(){
-      var k=profKey(); if(!PROF[k])return;
-      if(k!==CURK){CURK=k; var pf=PROF[k]; Object.keys(pf).forEach(function(id){var e=document.getElementById(id); if(e&&pf[id]!==undefined)e.value=pf[id]})}
-      visible();
-    }
-    ['input','change'].forEach(function(ev){document.addEventListener(ev,function(e){var id=e.target&&e.target.id; if(id==='mode'||id==='bType'){swap();rerender()} else if(profIds().indexOf(id)>=0){keep();visible()}})});
-    document.addEventListener('click',function(){setTimeout(function(){swap();keep()},0)});
-    all.addEventListener('click',function(){Object.keys(PROF).forEach(function(k){profIds().forEach(function(id){if(id!=='namePos')PROF[k][id]=val(id)})}); save(); setStatus('رنگ‌ها برای همه‌ی طرح‌ها اعمال شد ✓',false)});
+    function swap(){var k=profKey(); if(k!==CURK){CURK=k; applyVals(ensure(k))} visible()}
+    ['input','change'].forEach(function(ev){document.addEventListener(ev,function(e){var t=e.target; if(!t||t.id==='profPhoto')return; if(t.id==='mode'||t.id==='bType'){swap();rerender()} else if(t.closest&&t.closest('.card')){keep();visible()}})});
+    document.addEventListener('click',function(){setTimeout(function(){keep();swap()},0)});
+    all.addEventListener('click',function(){var cur=ensure(CURK); Object.keys(PROF).forEach(function(k){profIds().forEach(function(id){if(id.charAt(0)!=='n'&&id!=='pCols')PROF[k][id]=cur[id]})}); saveProf(); setStatus('رنگ‌ها برای همه‌ی طرح‌ها اعمال شد ✓',false)});
     document.getElementById('make').addEventListener('click',swap,true);
-    swap();
+    new MutationObserver(function(){if(!DLIST.some(function(d){return d.k===PSEL}))PSEL=DLIST.length?DLIST[0].k:''; setTimeout(swap,0)}).observe(document.getElementById('gallery'),{childList:true});
+    CURK=''; swap();
+  }
+  function initFontCard(){
+    var f=document.getElementById('fontSel'), ref=f.closest('.card'), c=document.createElement('div'); c.className='card'; c.id='gfont';
+    var h=document.createElement('h2'); h.textContent='🔤 فونت (مشترک بین همه‌ی طرح‌ها)'; c.appendChild(h);
+    function block(e){while(e.parentNode!==ref&&e.parentNode.querySelectorAll('input,select').length===1)e=e.parentNode; return e}
+    ['fontSel','fontFile'].forEach(function(id){var e=document.getElementById(id); if(!e||!ref.contains(e))return; var b=block(e), l=ref.querySelector('label[for='+id+']'); if(l&&!b.contains(l))c.appendChild(l); c.appendChild(b)});
+    ref.parentNode.insertBefore(c,ref);
   }
   function initFold(){
     [].forEach.call(document.querySelectorAll('.wrap>.card'),function(c){
@@ -2510,7 +2613,7 @@ input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
 
   }
 
-  buildFontOptions(); load(); render(); setupDownloads(); restoreFont(); bindExtra(); initDate(); bindTune(); syncTune(); bindSteps(); initNames(); initPad(); initShift(); initFold(); initUI(); initThemes(); initFix(); initFormal(); initViewer(); initBg(); initPick(); initPaper(); initSafety(); initStatus(); initCards(); initQuick(); initStory(); initPalette(); initStoryBg(); initBank(); initPrompts(); dropAI(); initBrand(); initGTune(); initBoards(); initSizeCard(); initCommit(); initTabs(); initProfiles(); showFontNote(selKey());
+  buildFontOptions(); load(); render(); setupDownloads(); restoreFont(); bindExtra(); initDate(); bindTune(); syncTune(); bindSteps(); initNames(); initPad(); initShift(); initFold(); initUI(); initThemes(); initFix(); initFormal(); initViewer(); initBg(); initPick(); initPaper(); initSafety(); initStatus(); initCards(); initQuick(); initStory(); initPalette(); initStoryBg(); initBank(); initBankAdmin(); initPrompts(); dropAI(); initBrand(); initGTune(); initBoards(); initFontCard(); initSizeCard(); initCommit(); initTabs(); initProfiles(); showFontNote(selKey());
   setStatus('در حال آماده‌سازی عکس و فونت…',false);
   Promise.all([loadBoard(),selKey()==='custom'?Promise.resolve():loadFont(selKey())]).then(function(){setStatus('آماده‌ست.',false)},function(){setStatus('بارگذاری عکس یا فونت ناموفق بود؛ صفحه رو دوباره باز کن',true)});
 })();
